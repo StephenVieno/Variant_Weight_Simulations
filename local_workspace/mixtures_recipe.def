@@ -1,0 +1,84 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+# to build:
+# export SINGULARITY_BIND=
+# singularity build mixtures-2.1.0.sif mixtures-2.1.0.def >& mixtures-2.1.0.log
+
+%post
+# system
+    apt-get update && apt-get dist-upgrade -y
+    export DEBIAN_FRONTEND=noninteractive 
+    apt-get install -y --no-install-recommends tzdata
+    apt-get install -y python3 wget htop openjdk-8-jre vcftools build-essential zlib1g-dev libbz2-dev liblzma-dev pandoc unzip software-properties-common python3-pip git gfortran libreadline-dev libpcre2-dev libfontconfig1-dev libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libsodium-dev vim nano default-jre default-jdk curl libxml2 libxml2-dev libcurl4-openssl-dev libssl-dev cmake
+    apt-get install openjdk-8-jre-headless g++ libopenblas-base liblapack3 -y
+    apt-get update 
+
+#python packages
+    python3 -m pip install --upgrade pip
+    pip3 install jupyter
+    pip3 install gnomad
+    python3 -m pip install hail
+    pip install cget
+    
+#bcftools
+    cd /tmp
+    wget https://github.com/samtools/bcftools/releases/download/1.15.1/bcftools-1.15.1.tar.bz2
+    tar xvf bcftools-1.15.1.tar.bz2
+    rm bcftools-1.15.1.tar.bz2
+    cd bcftools-1.15.1
+    ./configure --prefix=/opt/bcftools
+    make -j4
+    make install
+
+#hapgen2
+    mkdir /opt/hapgen2
+    cd /opt/hapgen2
+    wget http://mathgen.stats.ox.ac.uk/genetics_software/hapgen/download/builds/x86_64/v2.2.0/hapgen2_x86_64.tar.gz
+    tar xvf hapgen2_x86_64.tar.gz
+    ln -s /opt/hapgen2/hapgen2 /usr/bin/hapgen2
+    rm hapgen2_x86_64.tar.gz
+
+#R base 
+    wget https://cran.r-project.org/src/base/R-4/R-4.2.1.tar.gz 
+    tar xfz R-4.2.1.tar.gz
+    rm -f R-4.2.1.tar.gz
+    cd R-4.2.1
+    ./configure
+    make
+    make install 
+    cd ..
+    rm -rf R-4.2.1
+
+# R packages
+# R systemfonts needs Linux fontconfig, needed by R devtools
+    echo 'options(repos = list(CRAN="http://cran.rstudio.com/"))' > install.R
+    echo 'update.packages(ask = FALSE)' >> install.R
+    echo 'install.packages("systemfonts")' >> install.R
+    echo 'install.packages("rmarkdown")' >> install.R
+    echo 'install.packages("data.table")' >> install.R
+    echo 'install.packages("tidyverse")' >> install.R
+    echo 'install.packages("tidyr")' >> install.R
+    echo 'install.packages("reshape2")' >> install.R
+    echo 'install.packages("RColorBrewer")' >> install.R
+    echo 'install.packages("devtools")' >> install.R
+    echo 'install.packages("npcp")' >> install.R
+    echo 'install.packages("SKAT")' >> install.R
+    echo 'install.packages("R.utils")' >> install.R
+    echo 'library(devtools)' >> install.R
+    echo 'install_github("hendriau/Summix")' >> install.R
+    echo 'install_github("hendriau/ProxECAT")' >> install.R
+    echo 'install_github("lin-lab/MetaSKAT")' >> install.R
+    echo 'install_github("leeshawn/iECAT")' >> install.R
+    cat install.R
+    Rscript install.R
+    rm -f install.R
+    cd /tmp
+
+#raresim
+    git clone https://github.com/Hendricks-Research-Team/RAREsim2.git 
+    cd raresim/
+    git checkout v3.0.4
+    python3 setup.py install
+    cd ..
+    rm -rf raresim 
